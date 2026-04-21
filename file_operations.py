@@ -86,17 +86,26 @@ class OrganizeRules:
         self.date_format = "%Y-%m"
 
     def get_target_folder(self, file_item: FileItem) -> str:
-        if self.mode == "type":
-            return self._get_type_folder(file_item.extension.lower())
-        elif self.mode == "date":
-            return file_item.modified_time.strftime(self.date_format)
-        return ""
+        try:
+            if self.mode == "type":
+                return self._get_type_folder(file_item.extension.lower())
+            elif self.mode == "date":
+                return file_item.modified_time.strftime(self.date_format)
+            return ""
+        except Exception as e:
+            return f"错误: {str(e)}"
 
     def _get_type_folder(self, extension: str) -> str:
-        for folder_name, extensions in self.type_groups.items():
-            if extension in extensions:
-                return folder_name
-        return "其他"
+        try:
+            if not isinstance(self.type_groups, dict) or not self.type_groups:
+                return "其他"
+
+            for folder_name, extensions in self.type_groups.items():
+                if isinstance(extensions, list) and extension in extensions:
+                    return folder_name
+            return "其他"
+        except Exception as e:
+            return f"错误: {str(e)}"
 
 
 class FileOperationManager:
