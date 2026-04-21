@@ -329,6 +329,14 @@ class FileRenamerApp(QMainWindow):
             self.date_format_combo.setCurrentIndex(index)
 
         type_groups = organize_rules.get("type_groups", {})
+        if not type_groups:
+            type_groups = {
+                "图片": [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff"],
+                "文档": [".doc", ".docx", ".pdf", ".txt", ".xls", ".xlsx", ".ppt", ".pptx"],
+                "视频": [".mp4", ".avi", ".mkv", ".mov", ".wmv", ".flv"],
+                "音频": [".mp3", ".wav", ".flac", ".aac", ".ogg"],
+                "压缩包": [".zip", ".rar", ".7z", ".tar", ".gz"]
+            }
         type_groups_text = "\n".join([f"{k}: {', '.join(v)}" for k, v in type_groups.items()])
         self.type_groups_text.setPlainText(type_groups_text)
 
@@ -400,41 +408,55 @@ class FileRenamerApp(QMainWindow):
         self.status_bar.showMessage(f"已扫描 {len(files)} 个文件")
 
     def _refresh_preview_table(self, files=None, mode="list"):
-        self.preview_table.setRowCount(0)
+        try:
+            self.preview_table.setRowCount(0)
 
-        if files is None:
-            files = self.file_manager.files
+            if files is None:
+                files = self.file_manager.files
 
-        for i, file_item in enumerate(files):
-            row = self.preview_table.rowCount()
-            self.preview_table.insertRow(row)
+            if not files:
+                self.append_log("警告: 没有文件可显示")
+                return
 
-            self.preview_table.setItem(row, 0, QTableWidgetItem(str(i + 1)))
-            self.preview_table.setItem(row, 1, QTableWidgetItem(file_item.original_name))
+            for i, file_item in enumerate(files):
+                row = self.preview_table.rowCount()
+                self.preview_table.insertRow(row)
 
-            if mode == "rename" and file_item.new_name:
-                new_name_item = QTableWidgetItem(file_item.new_name)
-                if file_item.original_name != file_item.new_name:
-                    new_name_item.setForeground(Qt.darkGreen)
-                self.preview_table.setItem(row, 2, new_name_item)
-            elif mode == "organize":
-                target_folder = self.file_manager.organize_rules.get_target_folder(file_item)
-                folder_item = QTableWidgetItem(target_folder)
-                folder_item.setForeground(Qt.darkBlue)
-                self.preview_table.setItem(row, 2, folder_item)
-            else:
-                self.preview_table.setItem(row, 2, QTableWidgetItem("-"))
+                self.preview_table.setItem(row, 0, QTableWidgetItem(str(i + 1)))
+                self.preview_table.setItem(row, 1, QTableWidgetItem(file_item.original_name))
 
-            status_item = QTableWidgetItem(file_item.status)
-            if file_item.status == "success":
-                status_item.setForeground(Qt.darkGreen)
-            elif file_item.status == "skipped":
-                status_item.setForeground(Qt.darkYellow)
-            elif file_item.status == "failed":
-                status_item.setForeground(Qt.red)
-            self.preview_table.setItem(row, 3, status_item)
+                if mode == "rename" and file_item.new_name:
+                    new_name_item = QTableWidgetItem(file_item.new_name)
+                    if file_item.original_name != file_item.new_name:
+                        new_name_item.setForeground(Qt.darkGreen)
+                    self.preview_table.setItem(row, 2, new_name_item)
+                elif mode == "organize":
+                    try:
+                        target_folder = self.file_manager.organize_rules.get_target_folder(file_item)
+                        folder_item = QTableWidgetItem(target_folder)
+                        folder_item.setForeground(Qt.darkBlue)
+                        self.preview_table.setItem(row, 2, folder_item)
+                    except Exception as e:
+                        self.preview_table.setItem(row, 2, QTableWidgetItem(f"错误: {str(e)}"))
+                else:
+                    self.preview_table.setItem(row, 2, QTableWidgetItem("-"))
 
-        self.preview_table.scrollToTop()
+                status_item = QTableWidgetItem(file_item.status)
+                if file_item.status == "success":
+                    status_item.setForeground(Qt.darkGreen)
+                elif file_item.status == "skipped":
+                    status_item.setForeground(Qt.darkYellow)
+                elif file_item.status == "failed":
+                    status_item.setForeground(Qt.red)
+                self.preview_table.setItem(row, 3, status_item)
+
+            self.preview_table.scrollToTop()
+            self.append_log(f"刷新预览表格完成，共 {len(files)} 个文件，模式: {mode}")
+        except Exception as e:
+            import traceback
+            error_msg = f"刷新预览表格出错: {str(e)}\n{traceback.format_exc()}"
+            self.append_log(error_msg)
+            QMessageBox.critical(self, "错误", f"刷新预览表格时发生错误:\n{str(e)}")
 
     def _on_number_check_changed(self, state):
         enabled = state == Qt.Checked
@@ -446,39 +468,60 @@ class FileRenamerApp(QMainWindow):
         self.date_format_combo.setEnabled(is_date)
 
     def _update_rules_from_ui(self):
-        rules = self.file_manager.rename_rules
-        rules.prefix = self.prefix_edit.text()
-        rules.suffix = self.suffix_edit.text()
-        rules.start_number = self.start_number_spin.value()
-        rules.number_padding = self.number_padding_spin.value() if self.enable_number_check.isChecked() else 0
-        rules.replace_old = self.replace_old_edit.text()
-        rules.replace_new = self.replace_new_edit.text()
-        rules.include_extension = self.include_extension_check.isChecked()
+        try:
+            rules = self.file_manager.rename_rules
+            rules.prefix = self.prefix_edit.text()
+            rules.suffix = self.suffix_edit.text()
+            rules.start_number = self.start_number_spin.value()
+            rules.number_padding = self.number_padding_spin.value() if self.enable_number_check.isChecked() else 0
+            rules.replace_old = self.replace_old_edit.text()
+            rules.replace_new = self.replace_new_edit.text()
+            rules.include_extension = self.include_extension_check.isChecked()
 
-        organize_rules = self.file_manager.organize_rules
-        organize_rules.mode = "type" if self.organize_by_type_radio.isChecked() else "date"
-        organize_rules.date_format = self.date_format_combo.currentText()
+            organize_rules = self.file_manager.organize_rules
+            organize_rules.mode = "type" if self.organize_by_type_radio.isChecked() else "date"
+            organize_rules.date_format = self.date_format_combo.currentText()
 
-        type_groups_text = self.type_groups_text.toPlainText().strip()
-        if type_groups_text:
-            type_groups = {}
-            for line in type_groups_text.split("\n"):
-                line = line.strip()
-                if ":" in line:
-                    folder_name, exts_str = line.split(":", 1)
-                    folder_name = folder_name.strip()
-                    exts = [e.strip() for e in exts_str.split(",") if e.strip()]
-                    if folder_name and exts:
-                        type_groups[folder_name] = exts
-            if type_groups:
-                organize_rules.type_groups = type_groups
+            type_groups_text = self.type_groups_text.toPlainText().strip()
+            default_type_groups = {
+                "图片": [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff"],
+                "文档": [".doc", ".docx", ".pdf", ".txt", ".xls", ".xlsx", ".ppt", ".pptx"],
+                "视频": [".mp4", ".avi", ".mkv", ".mov", ".wmv", ".flv"],
+                "音频": [".mp3", ".wav", ".flac", ".aac", ".ogg"],
+                "压缩包": [".zip", ".rar", ".7z", ".tar", ".gz"]
+            }
 
-        if self.conflict_skip_radio.isChecked():
-            self.file_manager.conflict_mode = ConflictMode.SKIP
-        elif self.conflict_overwrite_radio.isChecked():
-            self.file_manager.conflict_mode = ConflictMode.OVERWRITE
-        else:
-            self.file_manager.conflict_mode = ConflictMode.AUTO_RENAME
+            if type_groups_text:
+                type_groups = {}
+                parse_success = False
+                for line in type_groups_text.split("\n"):
+                    line = line.strip()
+                    if ":" in line:
+                        folder_name, exts_str = line.split(":", 1)
+                        folder_name = folder_name.strip()
+                        exts = [e.strip() for e in exts_str.split(",") if e.strip()]
+                        if folder_name and exts:
+                            type_groups[folder_name] = exts
+                            parse_success = True
+
+                if parse_success and type_groups:
+                    organize_rules.type_groups = type_groups
+                else:
+                    self.append_log("警告: 类型分组格式不正确，使用默认分组")
+                    organize_rules.type_groups = default_type_groups
+            else:
+                organize_rules.type_groups = default_type_groups
+
+            if self.conflict_skip_radio.isChecked():
+                self.file_manager.conflict_mode = ConflictMode.SKIP
+            elif self.conflict_overwrite_radio.isChecked():
+                self.file_manager.conflict_mode = ConflictMode.OVERWRITE
+            else:
+                self.file_manager.conflict_mode = ConflictMode.AUTO_RENAME
+        except Exception as e:
+            import traceback
+            self.append_log(f"更新规则时出错: {str(e)}\n{traceback.format_exc()}")
+            raise
 
     def _preview_rename(self):
         if not self.file_manager.files:
@@ -496,18 +539,25 @@ class FileRenamerApp(QMainWindow):
         self.status_bar.showMessage(f"预览完成 - {len(preview_list)} 个文件")
 
     def _preview_organize(self):
-        if not self.file_manager.files:
-            QMessageBox.warning(self, "警告", "请先扫描文件")
-            return
+        try:
+            if not self.file_manager.files:
+                QMessageBox.warning(self, "警告", "请先扫描文件")
+                return
 
-        self._update_rules_from_ui()
+            self.append_log("正在生成整理预览...")
+            self._update_rules_from_ui()
 
-        self._refresh_preview_table(mode="organize")
-        self.execute_organize_btn.setEnabled(len(self.file_manager.files) > 0)
-        self.execute_rename_btn.setEnabled(False)
+            self._refresh_preview_table(mode="organize")
+            self.execute_organize_btn.setEnabled(len(self.file_manager.files) > 0)
+            self.execute_rename_btn.setEnabled(False)
 
-        self.append_log(f"生成整理预览完成，共 {len(self.file_manager.files)} 个文件")
-        self.status_bar.showMessage(f"预览完成 - {len(self.file_manager.files)} 个文件")
+            self.append_log(f"生成整理预览完成，共 {len(self.file_manager.files)} 个文件")
+            self.status_bar.showMessage(f"预览完成 - {len(self.file_manager.files)} 个文件")
+        except Exception as e:
+            import traceback
+            error_msg = f"生成整理预览出错: {str(e)}\n{traceback.format_exc()}"
+            self.append_log(error_msg)
+            QMessageBox.critical(self, "错误", f"生成整理预览时发生错误:\n{str(e)}")
 
     def _execute_rename(self):
         if not self.file_manager.files:
@@ -538,32 +588,38 @@ class FileRenamerApp(QMainWindow):
             )
 
     def _execute_organize(self):
-        if not self.file_manager.files:
-            QMessageBox.warning(self, "警告", "请先扫描文件并生成预览")
-            return
+        try:
+            if not self.file_manager.files:
+                QMessageBox.warning(self, "警告", "请先扫描文件并生成预览")
+                return
 
-        reply = QMessageBox.question(
-            self, "确认执行",
-            f"确定要执行文件整理操作吗？\n\n文件将被移动到对应的子文件夹。\n此操作可以通过撤销功能恢复。",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
-        )
+            reply = QMessageBox.question(
+                self, "确认执行",
+                f"确定要执行文件整理操作吗？\n\n文件将被移动到对应的子文件夹。\n此操作可以通过撤销功能恢复。",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No
+            )
 
-        if reply != QMessageBox.Yes:
-            return
+            if reply != QMessageBox.Yes:
+                return
 
-        self._update_rules_from_ui()
-        result = self.file_manager.execute_organize()
+            self.append_log("正在执行整理操作...")
+            self._update_rules_from_ui()
+            result = self.file_manager.execute_organize()
 
-        self._refresh_preview_table()
-        self._update_stats(result)
-        self._update_undo_button()
+            self._refresh_preview_table()
+            self._update_stats(result)
+            self._update_undo_button()
 
-        if result.success > 0:
             QMessageBox.information(
                 self, "操作完成",
                 f"整理操作完成！\n\n成功: {result.success}\n跳过: {result.skipped}\n失败: {result.failed}"
             )
+        except Exception as e:
+            import traceback
+            error_msg = f"执行整理出错: {str(e)}\n{traceback.format_exc()}"
+            self.append_log(error_msg)
+            QMessageBox.critical(self, "错误", f"执行整理时发生错误:\n{str(e)}")
 
     def _undo_operation(self):
         if not self.file_manager.can_undo():
