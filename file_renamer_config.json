@@ -1,0 +1,67 @@
+{
+  "last_folder": "C:/Users/18353693119/Desktop/Test",
+  "rename_rules": {
+    "prefix": "截图",
+    "suffix": "—测试",
+    "start_number": 1,
+    "number_padding": 2,
+    "date_format": "%Y%m%d",
+    "replace_old": "2",
+    "replace_new": "让他",
+    "include_extension": true
+  },
+  "organize_rules": {
+    "mode": "type",
+    "type_groups": {
+      "图片": [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".gif",
+        ".bmp",
+        ".webp",
+        ".tiff"
+      ],
+      "文档": [
+        ".doc",
+        ".docx",
+        ".pdf",
+        ".txt",
+        ".xls",
+        ".xlsx",
+        ".ppt",
+        ".pptx"
+      ],
+      "视频": [
+        ".mp4",
+        ".avi",
+        ".mkv",
+        ".mov",
+        ".wmv",
+        ".flv"
+      ],
+      "音频": [
+        ".mp3",
+        ".wav",
+        ".flac",
+        ".aac",
+        ".ogg"
+      ],
+      "压缩包": [
+        ".zip",
+        ".rar",
+        ".7z",
+        ".tar",
+        ".gz"
+      ]
+    },
+    "date_format": "%Y-%m"
+  },
+  "conflict_handling": "overwrite",
+  "window_geometry": {
+    "width": 1200,
+    "height": 800,
+    "x": -1505,
+    "y": 99
+  }
+}
