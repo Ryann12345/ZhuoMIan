@@ -6,9 +6,9 @@ from PyQt5.QtWidgets import (
     QLabel, QPushButton, QLineEdit, QCheckBox, QSpinBox, QComboBox,
     QGroupBox, QTableWidget, QTableWidgetItem, QHeaderView, QSplitter,
     QTextEdit, QMessageBox, QFileDialog, QTabWidget, QFrame, QStatusBar,
-    QRadioButton, QButtonGroup
+    QRadioButton, QButtonGroup, QDesktopWidget
 )
-from PyQt5.QtCore import Qt, QThread, pyqtSignal
+from PyQt5.QtCore import Qt, QThread, pyqtSignal, QRect
 from PyQt5.QtGui import QFont
 
 from config_manager import ConfigManager
@@ -24,6 +24,7 @@ class FileRenamerApp(QMainWindow):
         self._init_ui()
         self._load_config()
         self._connect_signals()
+        self._show_and_activate()
 
     def _init_ui(self):
         self.setWindowTitle("文件批量重命名与整理助手")
@@ -350,13 +351,97 @@ class FileRenamerApp(QMainWindow):
 
         geo = config.get("window_geometry", {})
         if geo:
-            self.resize(geo.get("width", 1200), geo.get("height", 800))
-            self.move(geo.get("x", 100), geo.get("y", 100))
+            self._restore_window_geometry(geo)
+        else:
+            self._center_window()
 
         last_folder = config.get("last_folder", "")
         if last_folder and os.path.isdir(last_folder):
             self.status_bar.showMessage(f"已恢复上次文件夹: {last_folder}")
             self.append_log(f"程序启动，已恢复上次文件夹: {last_folder}")
+
+    def _restore_window_geometry(self, geo):
+        try:
+            x = geo.get("x", 100)
+            y = geo.get("y", 100)
+            width = geo.get("width", 1200)
+            height = geo.get("height", 800)
+
+            desktop = QApplication.desktop()
+            if desktop is None:
+                self._center_window()
+                return
+
+            screen_count = desktop.screenCount()
+            window_rect = QRect(x, y, width, height)
+            is_visible = False
+
+            for i in range(screen_count):
+                screen_geometry = desktop.availableGeometry(i)
+                if screen_geometry.intersects(window_rect):
+                    is_visible = True
+                    break
+
+            min_visible = 50
+            for i in range(screen_count):
+                screen_geometry = desktop.availableGeometry(i)
+                intersection = screen_geometry.intersected(window_rect)
+                if intersection.width() >= min_visible and intersection.height() >= min_visible:
+                    is_visible = True
+                    break
+
+            if is_visible and width > 0 and height > 0:
+                self.resize(width, height)
+                self.move(x, y)
+                self.append_log(f"窗口位置已恢复: ({x}, {y}), 大小: {width}x{height}")
+            else:
+                self._center_window()
+                if not is_visible:
+                    self.append_log(f"警告: 保存的窗口位置 ({x}, {y}) 不在可视区域内，已重置到屏幕中央")
+                else:
+                    self.append_log(f"警告: 保存的窗口尺寸异常，已重置到屏幕中央")
+
+        except Exception as e:
+            import traceback
+            self.append_log(f"恢复窗口位置时出错: {str(e)}\n{traceback.format_exc()}")
+            self._center_window()
+
+    def _center_window(self):
+        try:
+            desktop = QApplication.desktop()
+            if desktop is None:
+                self.resize(1200, 800)
+                return
+
+            screen_geometry = desktop.availableGeometry(desktop.primaryScreen())
+
+            default_width = 1200
+            default_height = 800
+            width = min(default_width, screen_geometry.width() - 100)
+            height = min(default_height, screen_geometry.height() - 100)
+
+            x = screen_geometry.x() + (screen_geometry.width() - width) // 2
+            y = screen_geometry.y() + (screen_geometry.height() - height) // 2
+
+            self.resize(width, height)
+            self.move(x, y)
+            self.append_log(f"窗口已居中: 位置 ({x}, {y}), 大小: {width}x{height}")
+
+        except Exception as e:
+            import traceback
+            self.append_log(f"居中窗口时出错: {str(e)}\n{traceback.format_exc()}")
+            self.resize(1200, 800)
+
+    def _show_and_activate(self):
+        try:
+            self.show()
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+            self.append_log("窗口已显示并激活")
+        except Exception as e:
+            import traceback
+            self.append_log(f"显示窗口时出错: {str(e)}\n{traceback.format_exc()}")
 
     def _connect_signals(self):
         self.select_folder_btn.clicked.connect(self._select_folder)
