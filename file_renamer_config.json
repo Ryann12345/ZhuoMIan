@@ -1,10 +1,10 @@
 {
-  "last_folder": "C:/Users/18353693119/Desktop/Test",
+  "last_folder": "D:/用户/Documents/科研竞赛证书/科研类/B-大模型",
   "rename_rules": {
     "prefix": "截图",
     "suffix": "—测试",
     "start_number": 1,
-    "number_padding": 2,
+    "number_padding": 0,
     "date_format": "%Y%m%d",
     "replace_old": "2",
     "replace_new": "让他",
@@ -60,8 +60,8 @@
   "conflict_handling": "auto_rename",
   "window_geometry": {
     "width": 1920,
-    "height": 1013,
-    "x": -1,
-    "y": -9
+    "height": 1027,
+    "x": -1921,
+    "y": -8
   }
 }
