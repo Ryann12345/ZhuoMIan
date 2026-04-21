@@ -11,7 +11,7 @@
     "include_extension": true
   },
   "organize_rules": {
-    "mode": "type",
+    "mode": "date",
     "type_groups": {
       "图片": [
         ".jpg",
@@ -57,7 +57,7 @@
     },
     "date_format": "%Y-%m"
   },
-  "conflict_handling": "skip",
+  "conflict_handling": "auto_rename",
   "window_geometry": {
     "width": 1200,
     "height": 800,
